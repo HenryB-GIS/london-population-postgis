@@ -1,0 +1,3 @@
+borough_code,borough_name,lsoa_count,population_2001,population_2013,absolute_change,change_percent,age65_share_2001,age65_share_2013,census_population_2011
+E09000007,Camden,133,202567,229719,27152,13.40,10.51,11.40,220338
+E09000012,Hackney,144,207246,257379,50133,24.19,9.13,7.12,246270

@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+data/generated/*.csv
+results/borough_summary.csv
+results/lsoa_change.csv

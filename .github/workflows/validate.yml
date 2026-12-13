@@ -1,0 +1,61 @@
+name: Validate London database
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'sql/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'data/**'
+      - 'results/expected_borough_summary.csv'
+      - '.github/workflows/validate.yml'
+  pull_request:
+    paths:
+      - 'sql/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - 'data/**'
+      - 'results/expected_borough_summary.csv'
+      - '.github/workflows/validate.yml'
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgis/postgis:16-3.7
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ephemeral_ci_only
+          POSTGRES_DB: london_portfolio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d london_portfolio"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: postgres
+      PGPASSWORD: ephemeral_ci_only
+      PGDATABASE: london_portfolio
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate and normalise sample
+        run: |
+          python3 --version
+          python3 scripts/prepare.py
+          python3 -m unittest discover -s tests -v
+      - name: Run real client load and database assertions
+        run: |
+          psql --version
+          psql -X -v ON_ERROR_STOP=1 -f sql/run.sql
+          diff --strip-trailing-cr results/expected_borough_summary.csv results/borough_summary.csv
+      - name: Check every neighbourhood export against the original wide table
+        run: python3 scripts/check_map_export.py
